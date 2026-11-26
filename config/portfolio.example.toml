@@ -1,0 +1,32 @@
+# Portafoglio di ESEMPIO con quantità fittizie.
+#
+# Per il tuo portafoglio reale copia questo file in config/portfolio.toml
+# (escluso da git) e modificalo. Su GitHub Actions incolla il contenuto
+# nel secret PORTFOLIO_TOML: le tue quote non finiranno mai nel repository.
+
+# Strategia che fornisce i pesi target: equal_weight, min_variance,
+# min_variance_capped, risk_parity. I pesi sono quelli decisi all'ultimo
+# ribilanciamento mensile concluso (stessa regola del backtest).
+strategy = "risk_parity"
+
+# Soglia di drift in punti percentuali assoluti (0.05 = 5 punti):
+# con target 30% l'alert scatta sotto il 25% o sopra il 35%.
+drift_threshold = 0.05
+
+# Numero di quote possedute per ETF.
+[holdings]
+"CSSPX.MI" = 10
+"SMEA.MI" = 50
+"EIMI.MI" = 100
+"SEGA.MI" = 140
+"IEAC.MI" = 120
+"PHAU.MI" = 25
+
+# In alternativa alla strategia puoi fissare tu i pesi target (devono sommare a 1):
+# [target]
+# "CSSPX.MI" = 0.25
+# "SMEA.MI" = 0.10
+# "EIMI.MI" = 0.10
+# "SEGA.MI" = 0.25
+# "IEAC.MI" = 0.20
+# "PHAU.MI" = 0.10

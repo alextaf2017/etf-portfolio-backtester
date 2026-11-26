@@ -1,0 +1,47 @@
+name: ETF alerts
+
+on:
+  schedule:
+    # Giorni feriali alle 18:00 UTC (19:00 ora italiana d'inverno, 20:00 d'estate):
+    # dopo la chiusura di Borsa Italiana (17:30), quando Yahoo ha il prezzo di chiusura.
+    # Nota: GitHub può ritardare i job schedulati anche di parecchi minuti.
+    - cron: "0 18 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "Quando inviare il messaggio"
+        type: choice
+        options: [always, weekly, breach]
+        default: always
+
+# Mai due esecuzioni in parallelo (eviterebbe messaggi doppi).
+concurrency:
+  group: etf-alerts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Installa il pacchetto
+        run: pip install -e .
+
+      - name: Calcola e invia gli alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PORTFOLIO_TOML: ${{ secrets.PORTFOLIO_TOML }}
+          # Avvio manuale: modalità scelta; avvio schedulato: drift + riepilogo del lunedì.
+          SEND_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.send || 'weekly' }}
+        run: python scripts/alerts.py --send "$SEND_MODE"

@@ -69,9 +69,7 @@ def main() -> None:
     print(_fmt_table(table).to_string(), "\n")
 
     print("Pesi medi nel periodo (dopo la deriva tra un ribilanciamento e l'altro):")
-    avg_w = pd.DataFrame(
-        {r.name: r.weights.loc[start:].mean() for r in results[: len(strategies)]}
-    )
+    avg_w = pd.DataFrame({r.name: r.weights.loc[start:].mean() for r in results[: len(strategies)]})
     print(avg_w.map(lambda v: f"{v:.1%}").to_string(), "\n")
 
     print("Turnover medio annuo e costi totali:")

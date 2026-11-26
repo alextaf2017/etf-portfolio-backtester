@@ -3,8 +3,8 @@
 Backtester di portafogli di ETF UCITS (quotati su Borsa Italiana, in EUR) che confronta
 diverse strategie di allocazione con ribilanciamento mensile e costi di transazione.
 
-> Stato: **settimana 1 completata.** Data layer, motore di backtest, tre strategie e metriche.
-> Alert Telegram e dashboard Streamlit in arrivo.
+> Stato: data layer, backtest, tre strategie, metriche e alert Telegram completati.
+> Dashboard Streamlit in arrivo.
 
 ## Universo
 
@@ -34,6 +34,7 @@ pip install -e ".[dev]"
 ```bash
 python scripts/download_data.py          # scarica i prezzi in data/prices.parquet
 python scripts/run_backtest.py           # backtest + tabella di confronto con i benchmark
+python scripts/alerts.py --dry-run       # alert su drift e momentum, senza inviare
 ```
 
 ```python
@@ -74,6 +75,51 @@ di storia; tutte le serie sono confrontate sulle stesse date.
 Il benchmark principale è il **60/40** (60% SWDA, 40% SEGA), con profilo di rischio simile
 alle strategie; il 100% MSCI World è mostrato come riferimento azionario puro.
 
+## Alert Telegram
+
+`scripts/alerts.py` controlla il portafoglio reale e invia un messaggio su Telegram con:
+
+- **Drift**: ETF il cui peso attuale si discosta più di 5 punti percentuali dal peso target.
+  Il target è quello deciso dalla strategia scelta all'ultimo ribilanciamento mensile concluso
+  (stessa regola del backtest), oppure fissato a mano nel file di configurazione.
+- **Momentum**: classifica degli ETF per media dei rendimenti a 6 e 12 mesi, con segnalazione
+  di quelli con rendimento a 12 mesi negativo.
+
+```
+⚠️ 2 ETF oltre ±5 punti: IEAC.MI, PHAU.MI
+ETF       Attuale  Target    Diff
+IEAC.MI     26.5%   34.8%    -8.4 !
+PHAU.MI     14.2%    7.0%    +7.2 !
+...
+#  ETF            6M     12M   Score
+1  SMEA.MI     +3.5%  +13.9%   +8.7%
+...
+```
+
+Modalità di invio (`--send`): `breach` solo se c'è drift, `weekly` drift più riepilogo del
+lunedì, `always` sempre.
+
+### Configurazione
+
+1. **Portafoglio.** Copia `config/portfolio.example.toml` in `config/portfolio.toml` (escluso
+   da git) e inserisci il numero di quote possedute per ETF.
+2. **Bot Telegram.** Su Telegram scrivi a `@BotFather`, comando `/newbot`: ottieni il *token*.
+   Manda un messaggio qualsiasi al tuo bot, poi apri
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` e leggi `chat.id`.
+3. **Prova in locale.**
+   ```bash
+   python scripts/alerts.py --dry-run                      # stampa soltanto
+   TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=... python scripts/alerts.py --send always
+   ```
+4. **GitHub Actions.** In *Settings → Secrets and variables → Actions* crea i secret
+   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` e `PORTFOLIO_TOML` (il contenuto del tuo
+   `portfolio.toml`). Il workflow `.github/workflows/alerts.yml` gira nei giorni feriali alle
+   18:00 UTC e si può lanciare a mano da *Actions → ETF alerts → Run workflow*.
+
+Le quote reali non entrano mai nel repository: in locale stanno in un file ignorato da git, su
+GitHub in un secret cifrato. Il token non compare nei messaggi di errore, quindi nemmeno nei
+log di Actions.
+
 ## Struttura
 
 ```
@@ -89,8 +135,17 @@ src/etf_backtester/
 │   ├── covariance.py  # covarianza campionaria e shrinkage di Ledoit-Wolf
 │   └── risk_based.py  # MinimumVariance (SLSQP), RiskParity (Newton su Spinu 2013)
 ├── backtest/engine.py # ribilanciamento mensile, deriva dei pesi, costi
-└── metrics.py         # CAGR, volatilità, Sharpe, Sortino, drawdown, metriche vs benchmark
-scripts/               # download_data.py, run_backtest.py
+├── metrics.py         # CAGR, volatilità, Sharpe, Sortino, drawdown, metriche vs benchmark
+└── alerts/
+    ├── portfolio.py   # configurazione TOML del portafoglio (file o secret)
+    ├── drift.py       # pesi attuali vs target dell'ultimo ribilanciamento
+    ├── momentum.py    # ranking a 6 e 12 mesi
+    ├── message.py     # messaggio HTML per Telegram
+    ├── telegram.py    # invio via Bot API (solo libreria standard)
+    └── runner.py      # orchestrazione e regole di invio
+scripts/               # download_data.py, run_backtest.py, alerts.py
+config/                # portfolio.example.toml
+.github/workflows/     # ci.yml (lint, tipi, test), alerts.yml (alert schedulati)
 tests/
 ```
 

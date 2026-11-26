@@ -15,3 +15,6 @@ data/*.parquet
 # Segreti (token Telegram ecc.)
 .env
 .streamlit/secrets.toml
+
+# Portafoglio reale (le quote sono dati personali)
+config/portfolio.toml
