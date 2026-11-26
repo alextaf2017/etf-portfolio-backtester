@@ -3,8 +3,8 @@
 Backtester di portafogli di ETF UCITS (quotati su Borsa Italiana, in EUR) che confronta
 diverse strategie di allocazione con ribilanciamento mensile e costi di transazione.
 
-> Stato: data layer, backtest, tre strategie, metriche e alert Telegram completati.
-> Dashboard Streamlit in arrivo.
+> Stato: data layer, backtest, tre strategie, metriche, alert Telegram e dashboard
+> Streamlit completati.
 
 ## Universo
 
@@ -26,7 +26,7 @@ Storia comune disponibile da luglio 2014 (lancio di EIMI). L'universo si modific
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,app]"     # "app" = Streamlit e Plotly per la dashboard
 ```
 
 ## Uso
@@ -74,6 +74,33 @@ di storia; tutte le serie sono confrontate sulle stesse date.
 
 Il benchmark principale è il **60/40** (60% SWDA, 40% SEGA), con profilo di rischio simile
 alle strategie; il 100% MSCI World è mostrato come riferimento azionario puro.
+
+## Dashboard
+
+```bash
+streamlit run streamlit_app.py
+```
+
+Nella barra laterale si scelgono strategie, benchmark, costi di transazione e tasso
+privo di rischio. Cinque sezioni:
+
+- **Performance**: tabella delle metriche, crescita di 10.000 € e drawdown;
+- **Allocazione**: composizione del portafoglio nel tempo, turnover e costi;
+- **Anno per anno**: rendimenti per anno solare;
+- **Oggi**: pesi target attuali, ranking momentum e calcolatore del drift per il proprio
+  portafoglio (le quote inserite non vengono salvate);
+- **Metodologia**: come funziona il backtest e quali sono i suoi limiti.
+
+I calcoli stanno in `etf_backtester.dashboard` (testati senza Streamlit); `streamlit_app.py`
+contiene solo l'interfaccia. Al primo avvio, o se i prezzi in cache hanno più di 20 ore,
+l'app li scarica da Yahoo Finance; se il download fallisce usa la cache con un avviso.
+
+### Deploy su Streamlit Community Cloud
+
+1. Pubblica il repository su GitHub.
+2. Su [share.streamlit.io](https://share.streamlit.io) → *Create app* → scegli il repository,
+   branch `main`, file `streamlit_app.py`.
+3. Le dipendenze vengono da `requirements.txt` (`-e .[app]`): non servono secret.
 
 ## Alert Telegram
 
@@ -136,13 +163,18 @@ src/etf_backtester/
 │   └── risk_based.py  # MinimumVariance (SLSQP), RiskParity (Newton su Spinu 2013)
 ├── backtest/engine.py # ribilanciamento mensile, deriva dei pesi, costi
 ├── metrics.py         # CAGR, volatilità, Sharpe, Sortino, drawdown, metriche vs benchmark
-└── alerts/
-    ├── portfolio.py   # configurazione TOML del portafoglio (file o secret)
-    ├── drift.py       # pesi attuali vs target dell'ultimo ribilanciamento
-    ├── momentum.py    # ranking a 6 e 12 mesi
-    ├── message.py     # messaggio HTML per Telegram
-    ├── telegram.py    # invio via Bot API (solo libreria standard)
-    └── runner.py      # orchestrazione e regole di invio
+├── alerts/
+│   ├── portfolio.py   # configurazione TOML del portafoglio (file o secret)
+│   ├── drift.py       # pesi attuali vs target dell'ultimo ribilanciamento
+│   ├── momentum.py    # ranking a 6 e 12 mesi
+│   ├── message.py     # messaggio HTML per Telegram
+│   ├── telegram.py    # invio via Bot API (solo libreria standard)
+│   └── runner.py      # orchestrazione e regole di invio
+└── dashboard/
+    ├── core.py        # prezzi (con aggiornamento), backtest, tabelle per la UI
+    └── charts.py      # grafici Plotly (colori fissi per strategia)
+streamlit_app.py       # interfaccia della dashboard
+requirements.txt       # dipendenze per Streamlit Community Cloud
 scripts/               # download_data.py, run_backtest.py, alerts.py
 config/                # portfolio.example.toml
 .github/workflows/     # ci.yml (lint, tipi, test), alerts.yml (alert schedulati)
@@ -192,7 +224,7 @@ rischio siano davvero uguali.
 ```bash
 pytest                    # tutti i test
 pytest -m "not network"   # esclude i test che scaricano da Yahoo
-ruff check . && mypy src
+ruff check . && mypy src streamlit_app.py
 ```
 
 ## Limiti noti

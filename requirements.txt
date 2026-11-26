@@ -1,0 +1,3 @@
+# Dipendenze per Streamlit Community Cloud (legge questo file prima di pyproject.toml).
+# Installa il pacchetto in modalità editabile con l'extra della dashboard.
+-e .[app]
