@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+*.egg-info/
+
+# Dati scaricati: si rigenerano con scripts/download_data.py
+data/*.parquet
+
+# Segreti (token Telegram ecc.)
+.env
+.streamlit/secrets.toml
