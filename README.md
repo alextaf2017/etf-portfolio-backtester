@@ -3,6 +3,8 @@
 Backtester di portafogli di ETF UCITS (quotati su Borsa Italiana, in EUR) che confronta
 diverse strategie di allocazione con ribilanciamento mensile e costi di transazione.
 
+**▶ Dashboard online: [etf-backtester.streamlit.app](https://etf-backtester.streamlit.app/)**
+
 > Stato: data layer, backtest, tre strategie, metriche, alert Telegram e dashboard
 > Streamlit completati.
 
@@ -96,6 +98,8 @@ contiene solo l'interfaccia. Al primo avvio, o se i prezzi in cache hanno più d
 l'app li scarica da Yahoo Finance; se il download fallisce usa la cache con un avviso.
 
 ### Deploy su Streamlit Community Cloud
+
+L'app pubblicata è su <https://etf-backtester.streamlit.app/>. Per pubblicarne una propria:
 
 1. Pubblica il repository su GitHub.
 2. Su [share.streamlit.io](https://share.streamlit.io) → *Create app* → scegli il repository,
